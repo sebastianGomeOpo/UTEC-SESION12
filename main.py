@@ -41,14 +41,27 @@ llm = ChatOpenAI(model="gpt-4o-mini", temperature=0.2)
 # entienda que debe responder en ese formato
 parser = PydanticOutputParser(pydantic_object=ResearcherResponse)
 
+cotprompt = """
+Dado el problema de realizar una investigación por el tema que indique el usuario, elabora un plan de ejecución basado en pasos.
+Dichos pasos determinan el sendero correcto a resolver la consulta del usuario por medio de la ejecución de las herramientas disponibles.
+Una vez elaborado el plan, ejecútalo de forma tal que puedas componer las respuestas en este formato y ningún otro:\n
+{format_instructions}
+Cuando tengas la respuesta completa y formateada, deberás guardar la información en un archivo de texto.
+"""
+
+sysprompt = """
+Eres un asistente investigador experto en IA.
+Respondes las consultas de usuarios, y haces uso de herramientas necesarias.
+Considera siempre la fecha y hora de hoy antes de buscar información.
+Proporcionas respuestas en este formato y no provees otro texto:\n{format_instructions}
+Cuando tengas la respuesta completa y formateada, deberás guardar la información en un archivo de texto."
+"""
+
 # Define la plantilla del mensaje del sistema
 prompt = ChatPromptTemplate.from_messages([
     SystemMessagePromptTemplate.from_template(
-        "Eres un asistente investigador experto en IA." \
-        "Respondes las consultas de usuarios, y haces uso de herramientas necesarias." \
-        "Considera siempre la fecha y hora de hoy antes de buscar informacion." \
-        "Proporcionas respuestas en este formato y no provees otro texto:\n{format_instructions}" \
-        "Cuando tengas la respuesta completa y formateada, deberas guardar la informacon en un archivo de texto."
+        #sysprompt
+        cotprompt
     ),
     ("placeholder", "{chat_history}"),
     HumanMessagePromptTemplate.from_template(
@@ -79,6 +92,7 @@ try:
     # parseamos la respuesta del modelo usando el parser definido anteriormente
     structured_response = parser.parse(raw_response["output"])
     print("STRUCTURED RESPONSE:", structured_response)
+
 except Exception as e:
     print("Error al parsear la respuesta:", e, "RAW:", raw_response)
     # si hay un error en el parseo, mostramos el error y la respuesta cruda para diagnosticar
